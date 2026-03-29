@@ -1,13 +1,14 @@
 <?php
-
 require "connect.php";
 session_start();
 
+// Only allow POST requests
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     header("Location: login.html");
     exit();
 }
 
+// Ensure DB connection
 if (!$conn) {
     echo "<script>
         alert('Database connection is unavailable. Please try again later.');
@@ -16,9 +17,11 @@ if (!$conn) {
     exit();
 }
 
-$email = isset($_POST["email"]) ? trim($_POST["email"]) : "";
-$password = isset($_POST["password"]) ? $_POST["password"] : "";
+// Collect form inputs
+$email    = trim($_POST["email"] ?? "");
+$password = $_POST["password"] ?? "";
 
+// Validate inputs
 if ($email === "" || $password === "") {
     echo "<script>
         alert('Email and password are required');
@@ -27,10 +30,8 @@ if ($email === "" || $password === "") {
     exit();
 }
 
-$stmt = $conn->prepare(
-    "SELECT id, name, email, password FROM users WHERE email = ? LIMIT 1",
-);
-
+// Prepare query
+$stmt = $conn->prepare("SELECT id, name, email, password FROM users WHERE email = ? LIMIT 1");
 if (!$stmt) {
     echo "<script>
         alert('Unable to process login right now');
@@ -43,46 +44,37 @@ $stmt->bind_param("s", $email);
 $stmt->execute();
 $result = $stmt->get_result();
 
+// Verify user
 if ($result && $result->num_rows === 1) {
     $row = $result->fetch_assoc();
 
     if (password_verify($password, $row["password"])) {
-        $userId = (int) $row["id"];
+        // Set session values
+        $_SESSION["user_id"] = (int)$row["id"];
+        $_SESSION["name"]    = $row["name"];
+        $_SESSION["email"]   = $row["email"];
 
-        if (
-            !isset($_SESSION["user_carts"]) ||
-            !is_array($_SESSION["user_carts"])
-        ) {
-            $_SESSION["user_carts"] = [];
+        // Restore cart if exists
+        if (isset($_SESSION["user_carts"][$_SESSION["user_id"]])) {
+            $_SESSION["cart"] = $_SESSION["user_carts"][$_SESSION["user_id"]];
+        } else {
+            $_SESSION["cart"] = [];
         }
-
-        if (
-            isset($_SESSION["cart"]) &&
-            is_array($_SESSION["cart"]) &&
-            isset($_SESSION["user_id"])
-        ) {
-            $_SESSION["user_carts"][$_SESSION["user_id"]] = $_SESSION["cart"];
-        }
-
-        $_SESSION["user_id"] = $userId;
-        $_SESSION["name"] = $row["name"];
-        $_SESSION["email"] = $row["email"];
-        $_SESSION["cart"] = $_SESSION["user_carts"][$userId] ?? [];
 
         header("Location: home.php");
         exit();
+    } else {
+        echo "<script>
+            alert('Incorrect password');
+            window.location.href = 'login.html';
+        </script>";
+        exit();
     }
-
+} else {
     echo "<script>
-        alert('Incorrect password');
+        alert('Email does not exist');
         window.location.href = 'login.html';
     </script>";
     exit();
 }
-
-echo "<script>
-    alert('Email does not exist');
-    window.location.href = 'login.html';
-</script>";
-exit();
 ?>

@@ -89,35 +89,43 @@
         </div>
 
         <script>
-            function formVal() {
-                let name = document.formlogin.name.value;
-                let phone = document.formlogin.contact.value;
-                let email = document.formlogin.email.value;
-                let password = document.formlogin.password.value;
-                let password_confirm =
-                    document.formlogin.password_confirm.value;
-                if (name === "") {
-                    alert("Please enter your name");
-                    return false;
-                }
-                if (phone === "") {
-                    alert("Please enter your phone number");
-                    return false;
-                } else if (phone.length !== 10) {
-                    alert("Phone must be 10 digits");
-                    return false;
-                }
-                if (email === "") {
-                    alert("Email is required");
-                    return false;
-                }
+        function formVal() {
+    let name = document.formlogin.name.value;
+    let phone = document.formlogin.phone.value;
+    let email = document.formlogin.email.value;
+    let password = document.formlogin.password.value;
+    let password_confirm = document.formlogin.password_confirm.value;
 
-                if (password === "") {
-                    alert("Password is required");
-                    return false;
-                }
-                return true;
-            }
+    if (name === "") {
+        alert("Please enter your name");
+        return false;
+    }
+
+    if (phone === "") {
+        alert("Please enter your phone number");
+        return false;
+    } else if (phone.length !== 10) {
+        alert("Phone must be 10 digits");
+        return false;
+    }
+
+    if (email === "") {
+        alert("Email is required");
+        return false;
+    }
+
+    if (password === "") {
+        alert("Password is required");
+        return false;
+    }
+
+    if (password !== password_confirm) {
+        alert("Passwords do not match");
+        return false;
+    }
+
+    return true;
+}
         </script>
     </body>
 </html>

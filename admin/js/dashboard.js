@@ -13,7 +13,7 @@ document.addEventListener("DOMContentLoaded", function () {
         datasets: [
           {
             data: [15339, 21345, 18483, 24003, 23489, 24092, 12034],
-            lineTension: 0,
+            tension: 0, // Chart.js v3 uses 'tension' instead of 'lineTension'
             backgroundColor: "transparent",
             borderColor: "#3b82f6",
             borderWidth: 3,
@@ -23,11 +23,24 @@ document.addEventListener("DOMContentLoaded", function () {
         ],
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         scales: {
-          yAxes: [{ ticks: { beginAtZero: false } }],
+          y: {
+            beginAtZero: false
+          },
+          x: {
+            ticks: {
+              color: "#1e293b" // optional: style axis labels
+            }
+          }
         },
-        legend: { display: false },
-      },
+        plugins: {
+          legend: {
+            display: false
+          }
+        }
+      }
     });
   }
 });

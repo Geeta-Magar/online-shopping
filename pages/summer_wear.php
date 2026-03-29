@@ -1,25 +1,27 @@
 <?php
+require "connect.php";
 
-include_once "../pages/connect.php";
+$summer_wear_products = [];
+$pageError = null;
 
-if (!$conn) {
-    $featured_products = $empty_db_result;
-    return;
-}
-
-$stmt = $conn->prepare(
-    "SELECT * FROM all_products WHERE product_cat = 'summer_wear'",
-);
-
-if (!$stmt) {
-    $featured_products = $empty_db_result;
-    return;
-}
-
-if ($stmt->execute()) {
-    $featured_products = $stmt->get_result() ?: $empty_db_result;
+if ($conn) {
+    $stmt = $conn->prepare("SELECT pid, product_name, product_image, price 
+                            FROM products 
+                            WHERE product_cat = 'summer_wear' 
+                            ORDER BY pid DESC");
+    if ($stmt) {
+        if ($stmt->execute()) {
+            $result = $stmt->get_result();
+            if ($result) {
+                $summer_wear_products = $result->fetch_all(MYSQLI_ASSOC);
+            }
+        } else {
+            $pageError = "Unable to load summer wear products right now.";
+        }
+        $stmt->close();
+    } else {
+        $pageError = "Unable to prepare summer wear products query.";
+    }
 } else {
-    $featured_products = $empty_db_result;
+    $pageError = "Database connection is unavailable.";
 }
-
-?>

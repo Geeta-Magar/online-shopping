@@ -1,16 +1,25 @@
 <?php
+require "connect.php";
 
-include_once "../pages/connect.php";
+$all_products = [];
+$pageError = null;
 
 if ($conn) {
-    $stmt = $conn->prepare("SELECT * FROM all_products");
-
-    if ($stmt && $stmt->execute()) {
-        $all_products = $stmt->get_result() ?: $empty_db_result;
+    $stmt = $conn->prepare("SELECT pid, product_name, product_image, price FROM products ORDER BY pid DESC");
+    if ($stmt) {
+        if ($stmt->execute()) {
+            $result = $stmt->get_result();
+            if ($result) {
+                $all_products = $result->fetch_all(MYSQLI_ASSOC);
+            }
+        } else {
+            $pageError = "Unable to load products right now.";
+        }
+        $stmt->close();
     } else {
-        $all_products = $empty_db_result;
+        $pageError = "Unable to prepare product query.";
     }
 } else {
-    $all_products = $empty_db_result;
+    $pageError = "Database connection is unavailable.";
 }
-?>
+

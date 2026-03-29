@@ -1,174 +1,96 @@
 <?php
+session_start();
 require "connect.php";
 
-session_start();
-
+// Ensure user is logged in
 if (!isset($_SESSION["email"])) {
     header("Location: login.html");
     exit();
 }
 
+// Ensure form was submitted
 if (!isset($_POST["order-btn"])) {
-    header("Location: home.php");
+    header("Location: checkout.php");
     exit();
 }
 
-if (!isset($conn) || !$conn) {
-    echo "<script>
-        alert('Database connection is unavailable. Please try again later.');
-        window.location.href='checkout.php';
-    </script>";
-    exit();
-}
-
+// Ensure cart is not empty
 if (empty($_SESSION["cart"])) {
-    echo "<script>
-        alert('Your cart is empty.');
-        window.location.href='mycart.php';
-    </script>";
+    echo "<script>alert('Your cart is empty.'); window.location.href='mycart.php';</script>";
     exit();
 }
 
-if (empty($_POST["name"])) {
-    echo "<script>alert('Name is required'); window.location.href='checkout.php';</script>";
+// Validate inputs
+$name    = trim($_POST["name"] ?? "");
+$phone   = trim($_POST["phone"] ?? "");
+$email   = trim($_POST["email"] ?? "");
+$address = trim($_POST["address"] ?? "");
+$payment = $_POST["payment"] ?? "";
+
+if ($name === "" || $phone === "" || $email === "" || $address === "" || $payment === "") {
+    echo "<script>alert('All fields are required.'); window.location.href='checkout.php';</script>";
     exit();
 }
 
-if (!preg_match('/^[0-9]{10}$/', $_POST["phone"] ?? "")) {
-    echo "<script>alert('Phone number is invalid'); window.location.href='checkout.php';</script>";
+if (!preg_match('/^[0-9]{10}$/', $phone)) {
+    echo "<script>alert('Phone number must be 10 digits.'); window.location.href='checkout.php';</script>";
     exit();
 }
 
-if (!filter_var($_POST["email"] ?? "", FILTER_VALIDATE_EMAIL)) {
-    echo "<script>alert('Valid email is required'); window.location.href='checkout.php';</script>";
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    echo "<script>alert('Invalid email address.'); window.location.href='checkout.php';</script>";
     exit();
 }
 
-if (empty($_POST["address"])) {
-    echo "<script>alert('Address is required'); window.location.href='checkout.php';</script>";
+// Get logged-in user
+$userEmail = $_SESSION["email"];
+$userQuery = mysqli_query($conn, "SELECT id FROM users WHERE email='$userEmail' LIMIT 1");
+$user = mysqli_fetch_assoc($userQuery);
+
+if (!$user) {
+    echo "<script>alert('User not found. Please login again.'); window.location.href='login.html';</script>";
     exit();
 }
 
-$sessionEmail = $_SESSION["email"];
-$userStmt = $conn->prepare(
-    "SELECT id, name, phone, email FROM users WHERE email = ? LIMIT 1",
-);
-
-if (!$userStmt) {
-    echo "<script>
-        alert('Unable to verify your account.');
-        window.location.href='checkout.php';
-    </script>";
-    exit();
-}
-
-$userStmt->bind_param("s", $sessionEmail);
-$userStmt->execute();
-$userResult = $userStmt->get_result();
-
-if (!$userResult || $userResult->num_rows !== 1) {
-    echo "<script>
-        alert('Logged-in user could not be found.');
-        window.location.href='login.html';
-    </script>";
-    exit();
-}
-
-$user = $userResult->fetch_assoc();
-
-$name = trim($_POST["name"]);
-$phone = trim($_POST["phone"]);
-$email = trim($_POST["email"]);
-$address = trim($_POST["address"]);
-$order_price = isset($_SESSION["gTotal"]) ? (int) $_SESSION["gTotal"] : 0;
-$order_status = "pending";
-$user_id = (int) $user["id"];
+$user_id = (int)$user["id"];
 $order_date = date("Y-m-d H:i:s");
+$order_status = "pending";
 
-if (strcasecmp($email, $sessionEmail) !== 0) {
-    echo "<script>
-        alert('Checkout email must match your logged-in account.');
-        window.location.href='checkout.php';
-    </script>";
-    exit();
-}
-
+// Calculate order total
+$order_price = $_SESSION["gTotal"] ?? 0;
 if ($order_price <= 0) {
-    foreach ($_SESSION["cart"] as $cartItem) {
-        $order_price +=
-            ((int) $cartItem["Price"]) * ((int) $cartItem["Quantity"]);
+    foreach ($_SESSION["cart"] as $item) {
+        $order_price += ((int)$item["Price"]) * ((int)$item["Quantity"]);
     }
 }
 
-$conn->begin_transaction();
+// Insert order
+$orderSql = "INSERT INTO orders (uid, name, u_phone, email, user_address, order_price, order_status, order_date) 
+             VALUES ('$user_id', '$name', '$phone', '$email', '$address', '$order_price', '$order_status', '$order_date')";
+if (mysqli_query($conn, $orderSql)) {
+    $order_id = mysqli_insert_id($conn);
 
-try {
-    $stmt = $conn->prepare(
-        "INSERT INTO orders (name, order_price, order_status, uid, u_phone, user_address, order_date) VALUES (?,?,?,?,?,?,?)",
-    );
+    // Insert order items
+    foreach ($_SESSION["cart"] as $item) {
+        $pname   = $item["item_name"];
+        $pimage  = $item["item_image"];
+        $pprice  = (int)$item["Price"];
+        $pqty    = (int)$item["Quantity"];
 
-    if (!$stmt) {
-        throw new Exception("Could not prepare order statement.");
+        $itemSql = "INSERT INTO order_items (order_id, product_name, product_image, price, quantity, uid, order_date) 
+                    VALUES ('$order_id', '$pname', '$pimage', '$pprice', '$pqty', '$user_id', '$order_date')";
+        mysqli_query($conn, $itemSql);
     }
 
-    $stmt->bind_param(
-        "sisiiss",
-        $name,
-        $order_price,
-        $order_status,
-        $user_id,
-        $phone,
-        $address,
-        $order_date,
-    );
-    $stmt->execute();
-
-    $order_id = $stmt->insert_id;
-
-    $stmt1 = $conn->prepare(
-        "INSERT INTO order_items (order_id, product_name, product_image, price, quantity, uid, order_date) VALUES (?,?,?,?,?,?,?)",
-    );
-
-    if (!$stmt1) {
-        throw new Exception("Could not prepare order items statement.");
-    }
-
-    foreach ($_SESSION["cart"] as $product) {
-        $product_name = $product["item_name"];
-        $product_price = (int) $product["Price"];
-        $product_image = $product["item_image"];
-        $quantity = (int) $product["Quantity"];
-
-        $stmt1->bind_param(
-            "issiiis",
-            $order_id,
-            $product_name,
-            $product_image,
-            $product_price,
-            $quantity,
-            $user_id,
-            $order_date,
-        );
-        $stmt1->execute();
-    }
-
-    $conn->commit();
-
+    // Clear cart
+    unset($_SESSION["cart"]);
     $_SESSION["order_id"] = $order_id;
     $_SESSION["gTotal"] = $order_price;
 
-    header(
-        "Location: payment.php?order_status=" .
-            urlencode("Your item has been successfully ordered"),
-    );
+    header("Location: payment.php?order_status=" . urlencode("Your order has been placed successfully"));
     exit();
-} catch (Throwable $e) {
-    $conn->rollback();
-
-    echo "<script>
-        alert('Unable to place order right now. Please try again.');
-        window.location.href='checkout.php';
-    </script>";
+} else {
+    echo "<script>alert('Unable to place order. Please try again.'); window.location.href='checkout.php';</script>";
     exit();
 }
 ?>

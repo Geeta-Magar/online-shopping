@@ -1,23 +1,27 @@
 <?php
+require "connect.php";
 
-include_once "../pages/connect.php";
+$trendy_products = [];
+$pageError = null;
 
-if (!isset($empty_db_result) || !($empty_db_result instanceof EmptyDbResult)) {
-    $empty_db_result = new EmptyDbResult();
-}
-
-$featured_products = $empty_db_result;
-
-if (isset($conn) && $conn) {
-    $stmt = $conn->prepare(
-        "SELECT * FROM all_products WHERE product_cat = 'trendy_dress'",
-    );
-
-    if ($stmt && $stmt->execute()) {
-        $result = $stmt->get_result();
-        if ($result) {
-            $featured_products = $result;
+if ($conn) {
+    $stmt = $conn->prepare("SELECT pid, product_name, product_image, price 
+                            FROM products 
+                            WHERE product_cat = 'trendy_dress' 
+                            ORDER BY pid DESC");
+    if ($stmt) {
+        if ($stmt->execute()) {
+            $result = $stmt->get_result();
+            if ($result) {
+                $trendy_products = $result->fetch_all(MYSQLI_ASSOC);
+            }
+        } else {
+            $pageError = "Unable to load trendy products right now.";
         }
+        $stmt->close();
+    } else {
+        $pageError = "Unable to prepare trendy products query.";
     }
+} else {
+    $pageError = "Database connection is unavailable.";
 }
-?>

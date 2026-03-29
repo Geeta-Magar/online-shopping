@@ -1,22 +1,27 @@
 <?php
+require "connect.php";
 
-include_once "../pages/connect.php";
+$new_arrival_products = [];
+$pageError = null;
 
 if ($conn) {
-    $stmt = $conn->prepare(
-        "SELECT * FROM all_products WHERE product_cat = 'new_arrival'",
-    );
-
-    if ($stmt && $stmt->execute()) {
-        $featured_products = $stmt->get_result();
-
-        if (!$featured_products) {
-            $featured_products = $empty_db_result;
+    $stmt = $conn->prepare("SELECT pid, product_name, product_image, price 
+                            FROM products 
+                            WHERE product_cat = 'new_arrival' 
+                            ORDER BY pid DESC");
+    if ($stmt) {
+        if ($stmt->execute()) {
+            $result = $stmt->get_result();
+            if ($result) {
+                $new_arrival_products = $result->fetch_all(MYSQLI_ASSOC);
+            }
+        } else {
+            $pageError = "Unable to load new arrival products right now.";
         }
+        $stmt->close();
     } else {
-        $featured_products = $empty_db_result;
+        $pageError = "Unable to prepare new arrival products query.";
     }
 } else {
-    $featured_products = $empty_db_result;
+    $pageError = "Database connection is unavailable.";
 }
-?>

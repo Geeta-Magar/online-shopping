@@ -1,17 +1,29 @@
 <?php
+require "connect.php";
 
-include_once "../pages/connect.php";
+$featured_products = [];
+$pageError = null;
 
 if ($conn) {
-    $stmt = $conn->prepare("SELECT * FROM products LIMIT 5");
-
-    if ($stmt && $stmt->execute()) {
-        $featured_products = $stmt->get_result() ?: $empty_db_result;
+    // Fetch 5 products (you can adjust LIMIT as needed)
+    $stmt = $conn->prepare("SELECT pid, product_name, product_image, price 
+                            FROM products 
+                            ORDER BY pid DESC 
+                            LIMIT 5");
+    if ($stmt) {
+        if ($stmt->execute()) {
+            $result = $stmt->get_result();
+            if ($result) {
+                $featured_products = $result->fetch_all(MYSQLI_ASSOC);
+            }
+        } else {
+            $pageError = "Unable to load featured products right now.";
+        }
+        $stmt->close();
     } else {
-        $featured_products = $empty_db_result;
+        $pageError = "Unable to prepare featured products query.";
     }
 } else {
-    $featured_products = $empty_db_result;
+    $pageError = "Database connection is unavailable.";
 }
 
-?>

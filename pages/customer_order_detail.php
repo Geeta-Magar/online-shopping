@@ -2,268 +2,179 @@
 require "connect.php";
 session_start();
 
-$conn = $conn ?? null;
-$empty_db_result = $empty_db_result ?? new EmptyDbResult();
-
+/* =======================
+   AUTHENTICATION CHECK
+======================= */
 if (!isset($_SESSION["email"]) || !isset($_SESSION["user_id"])) {
     header("Location: login.html");
     exit();
 }
 
+/* =======================
+   INITIAL VARIABLES
+======================= */
 $orderId = isset($_GET["order_id"]) ? (int) $_GET["order_id"] : 0;
-$userId = (int) $_SESSION["user_id"];
-
-if ($orderId <= 0) {
-    header("Location: customer_order.php");
-    exit();
-}
+$userId  = (int) $_SESSION["user_id"];
 
 $order = null;
-$orderItems = $empty_db_result;
+$orderItems = [];
 $pageError = null;
 
-if (!$conn) {
-    $pageError = "Database connection is unavailable.";
-} else {
-    $orderStmt = $conn->prepare(
-        "SELECT order_id, name, order_price, order_status, uid, u_phone, user_address, order_date
-         FROM orders
-         WHERE order_id = ? AND uid = ?
-         LIMIT 1",
-    );
+/* =======================
+   VALIDATE ORDER ID
+======================= */
+if ($orderId <= 0) {
+    $pageError = "No order selected.";
+}
+
+/* =======================
+   FETCH ORDER DATA
+======================= */
+if ($conn && $orderId > 0) {
+
+    $orderStmt = $conn->prepare("
+        SELECT order_id, name, order_price, order_status, u_phone, user_address, order_date
+        FROM orders
+        WHERE order_id = ? AND uid = ?
+        LIMIT 1
+    ");
 
     if ($orderStmt) {
         $orderStmt->bind_param("ii", $orderId, $userId);
         $orderStmt->execute();
-        $orderResult = $orderStmt->get_result();
+        $result = $orderStmt->get_result();
 
-        if ($orderResult && $orderResult->num_rows === 1) {
-            $order = $orderResult->fetch_assoc();
+        if ($result && $result->num_rows === 1) {
+            $order = $result->fetch_assoc();
 
-            $itemsStmt = $conn->prepare(
-                "SELECT product_name, product_image, price, quantity
-                 FROM order_items
-                 WHERE order_id = ? AND uid = ?
-                 ORDER BY id ASC",
-            );
+            /* =======================
+               FETCH ORDER ITEMS
+            ======================= */
+            $itemsStmt = $conn->prepare("
+                SELECT product_name, product_image, price, quantity
+                FROM order_items
+                WHERE order_id = ? AND uid = ?
+                ORDER BY id ASC
+            ");
 
             if ($itemsStmt) {
                 $itemsStmt->bind_param("ii", $orderId, $userId);
                 $itemsStmt->execute();
                 $itemsResult = $itemsStmt->get_result();
-                $orderItems =
-                    $itemsResult ?: $empty_db_result ?? new EmptyDbResult();
+
+                if ($itemsResult) {
+                    $orderItems = $itemsResult->fetch_all(MYSQLI_ASSOC);
+                }
+
                 $itemsStmt->close();
-            } else {
-                $pageError = "Unable to load ordered items.";
             }
+
         } else {
             $pageError = "Order not found.";
         }
 
         $orderStmt->close();
-    } else {
-        $pageError = "Unable to load order details.";
     }
+
+} elseif (!$conn) {
+    $pageError = "Database connection is unavailable.";
 }
 
-$cartCount = 0;
-if (isset($_SESSION["cart"]) && is_array($_SESSION["cart"])) {
-    $cartCount = count($_SESSION["cart"]);
-}
+/* =======================
+   CART COUNT
+======================= */
+$cartCount = isset($_SESSION["cart"]) ? count($_SESSION["cart"]) : 0;
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Order #<?php echo $orderId; ?> — Details</title>
+    <title>Order #<?= $orderId; ?> — Details</title>
     <link rel="stylesheet" href="styleee.css">
 </head>
 <body>
 
+<!-- =======================
+     HEADER
+======================= -->
 <header id="header">
     <a href="home.php" class="nav-logo">
-        <img src="/PROJECT/images/l3.png" alt="Royal Butterfly">
+        <img src="../images/l3.png" alt="Logo">
     </a>
+
     <ul id="navbar">
         <li><a href="home.php">Home</a></li>
         <li><a href="shop.php">Shop</a></li>
         <li><a href="contact.php">Contact</a></li>
         <li><a class="active" href="customer_order.php">My Orders</a></li>
+
         <li>
             <a href="mycart.php" class="cart-link">
-                <i class="bi bi-cart3"></i>
+                Cart
                 <?php if ($cartCount > 0): ?>
-                    <span class="cart-count"><?php echo $cartCount; ?></span>
+                    <span class="cart-count"><?= $cartCount; ?></span>
                 <?php endif; ?>
             </a>
         </li>
+
         <li>
-            <?php if (isset($_SESSION["email"])) { ?>
-                <a href="logout.php"><i class="bi bi-box-arrow-right"></i> Logout</a>
-            <?php } else { ?>
-                <a href="login.html"><i class="bi bi-person-fill"></i> Login</a>
-            <?php } ?>
+            <?php if (isset($_SESSION["email"])): ?>
+                <a href="logout.php">Logout</a>
+            <?php else: ?>
+                <a href="login.html">Login</a>
+            <?php endif; ?>
         </li>
     </ul>
 </header>
 
+<!-- =======================
+     ORDER DETAILS
+======================= -->
 <div class="order-detail-wrapper">
 
-    <a href="customer_order.php" class="order-back-link">
-        <i class="bi bi-arrow-left"></i> Back to My Orders
-    </a>
+    <a href="customer_order.php" class="btn">← Back to My Orders</a>
 
-    <?php if ($pageError !== null) { ?>
+    <?php if ($pageError): ?>
         <div class="order-detail-error">
-            <i class="bi bi-exclamation-circle"></i>
-            <?php echo htmlspecialchars($pageError); ?>
+            <?= htmlspecialchars($pageError); ?>
         </div>
 
-    <?php } elseif ($order !== null) {
+    <?php elseif ($order): ?>
+        <div class="order-summary-panel">
+            <h3>Order #<?= (int)$order["order_id"]; ?></h3>
+            <p><strong>Date:</strong> <?= htmlspecialchars($order["order_date"]); ?></p>
+            <p><strong>Status:</strong> <?= htmlspecialchars($order["order_status"]); ?></p>
+            <p><strong>Total:</strong> Rs. <?= htmlspecialchars($order["order_price"]); ?></p>
+            <p><strong>Phone:</strong> <?= htmlspecialchars($order["u_phone"]); ?></p>
+            <p><strong>Address:</strong> <?= htmlspecialchars($order["user_address"]); ?></p>
+        </div>
 
-        $status = strtolower(
-            htmlspecialchars($order["order_status"], ENT_QUOTES, "UTF-8"),
-        );
-        $badgeClass = "badge-" . $status;
-        ?>
-        <div class="order-detail-layout">
+        <!-- =======================
+             ORDER ITEMS
+        ======================= -->
+        <div class="order-items">
+            <h4>Items</h4>
 
-            <!-- ── Left: Order Summary ── -->
-            <div class="order-summary-panel">
-                <h3>Order #<?php echo (int) $order["order_id"]; ?></h3>
-                <span class="order-date-text">
-                    Placed on <?php echo htmlspecialchars(
-                        $order["order_date"],
-                        ENT_QUOTES,
-                        "UTF-8",
-                    ); ?>
-                </span>
-
-                <div class="order-meta-row">
-                    <span class="order-meta-label">Status</span>
-                    <span class="<?php echo $badgeClass; ?>">
-                        <?php echo ucfirst($status); ?>
-                    </span>
-                </div>
-
-                <div class="order-meta-row">
-                    <span class="order-meta-label">Customer</span>
-                    <span class="order-meta-value">
-                        <?php echo htmlspecialchars(
-                            $order["name"],
-                            ENT_QUOTES,
-                            "UTF-8",
-                        ); ?>
-                    </span>
-                </div>
-
-                <div class="order-meta-row">
-                    <span class="order-meta-label">Phone</span>
-                    <span class="order-meta-value">
-                        <?php echo htmlspecialchars(
-                            $order["u_phone"],
-                            ENT_QUOTES,
-                            "UTF-8",
-                        ); ?>
-                    </span>
-                </div>
-
-                <div class="order-meta-row">
-                    <span class="order-meta-label">Delivery Address</span>
-                    <span class="order-meta-value">
-                        <?php echo htmlspecialchars(
-                            $order["user_address"],
-                            ENT_QUOTES,
-                            "UTF-8",
-                        ); ?>
-                    </span>
-                </div>
-
-                <hr class="order-divider">
-
-                <div class="order-meta-row order-total-row">
-                    <span class="order-meta-label">Order Total</span>
-                    <span class="order-meta-value">
-                        Rs <?php echo (int) $order["order_price"]; ?>
-                    </span>
-                </div>
-            </div>
-
-            <!-- ── Right: Ordered Items ── -->
-            <div class="order-items-panel">
-                <h3>Ordered Items</h3>
-
-                <table class="items-table">
-                    <thead>
-                        <tr>
-                            <th>Image</th>
-                            <th>Product</th>
-                            <th>Unit Price</th>
-                            <th>Qty</th>
-                            <th>Subtotal</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php while ($item = $orderItems->fetch_assoc()) {
-
-                            $price = isset($item["price"])
-                                ? (int) $item["price"]
-                                : 0;
-                            $quantity = isset($item["quantity"])
-                                ? (int) $item["quantity"]
-                                : 0;
-                            $subtotal = $price * $quantity;
-                            ?>
-                            <tr>
-                                <td>
-                                    <img
-                                        src="<?php echo htmlspecialchars(
-                                            $item["product_image"],
-                                            ENT_QUOTES,
-                                            "UTF-8",
-                                        ); ?>"
-                                        alt="<?php echo htmlspecialchars(
-                                            $item["product_name"],
-                                            ENT_QUOTES,
-                                            "UTF-8",
-                                        ); ?>"
-                                        class="item-thumb"
-                                    >
-                                </td>
-                                <td>
-                                    <strong><?php echo htmlspecialchars(
-                                        $item["product_name"],
-                                        ENT_QUOTES,
-                                        "UTF-8",
-                                    ); ?></strong>
-                                </td>
-                                <td>Rs <?php echo $price; ?></td>
-                                <td><?php echo $quantity; ?></td>
-                                <td><strong>Rs <?php echo $subtotal; ?></strong></td>
-                            </tr>
-                        <?php
-                        } ?>
-                    </tbody>
-                </table>
-
-                <div class="items-grand-total">
-                    Grand Total: <strong>Rs <?php echo (int) $order[
-                        "order_price"
-                    ]; ?></strong>
-                </div>
-            </div>
+            <?php if (!empty($orderItems)): ?>
+                <?php foreach ($orderItems as $item): ?>
+                    <div class="order-item">
+                        <img src="../images/<?= htmlspecialchars($item["product_image"]); ?>" alt="">
+                        <div>
+                            <p><?= htmlspecialchars($item["product_name"]); ?></p>
+                            <p>Price: Rs. <?= htmlspecialchars($item["price"]); ?></p>
+                            <p>Qty: <?= htmlspecialchars($item["quantity"]); ?></p>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <p>No items found.</p>
+            <?php endif; ?>
 
         </div>
-    <?php
-    } ?>
+    <?php endif; ?>
 
 </div>
-
-<footer class="footer">
-    <p>Copyright &copy; 2024. All Rights Reserved.</p>
-</footer>
 
 </body>
 </html>
