@@ -1,6 +1,15 @@
 <?php
 session_start();
 
+// ✅ Require login before accessing cart
+if (!isset($_SESSION["user_logged_in"]) || $_SESSION["user_logged_in"] !== true) {
+    echo "<script>
+        alert('Please login first to access your cart.');
+        window.location.href = 'login.html';
+    </script>";
+    exit();
+}
+
 function sync_user_cart(): void {
     if (isset($_SESSION["user_id"]) && is_array($_SESSION["cart"] ?? null)) {
         $_SESSION["user_carts"][(string) $_SESSION["user_id"]] = array_values($_SESSION["cart"]);

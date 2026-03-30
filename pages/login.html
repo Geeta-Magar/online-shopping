@@ -5,58 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Login</title>
 
-    <link rel="stylesheet" href="style.css" />
-    <style>
-        .footer p, .footer a {
-            font-size: 18px;
-        }
-        .wrapper {
-            max-width: 400px;
-            margin: 60px auto;
-            padding: 20px;
-            box-shadow: 0 0 10px rgba(0,0,0,0.2);
-            border-radius: 8px;
-            background: #fff;
-        }
-        .heading h2 {
-            text-align: center;
-            color: #ac5930;
-        }
-        .content p {
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        .form-group {
-            margin-bottom: 15px;
-        }
-        .form-control {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-        }
-        .btn {
-            width: 100%;
-            padding: 10px;
-            background: rgb(5, 101, 244);
-            color: #fff;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-        .btn:hover {
-            background: #0056b3;
-        }
-        .footer {
-            text-align: center;
-            margin-top: 20px;
-        }
-        .footer a {
-            color: #ac5930;
-            text-decoration: none;
-            font-weight: bold;
-        }
-    </style>
+    <!-- Only external CSS, no inline styles -->
+    <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body>
     <div class="wrapper">
@@ -69,11 +19,13 @@
                 <div class="form-group">
                     <input type="email" class="form-control" name="email" placeholder="Email"
                            pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,3}$" required />
+                    <i class="bi bi-envelope"></i>
                 </div>
 
                 <div class="form-group">
                     <input type="password" class="form-control" name="password" placeholder="Password"
                            minlength="6" required />
+                    <i class="bi bi-key"></i>
                 </div>
 
                 <button type="submit" name="submit" class="btn">Login</button>

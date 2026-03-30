@@ -1,6 +1,9 @@
 <?php
 session_start();
 
+// Read order status from redirect
+$status = $_GET["order_status"] ?? "Order processed.";
+
 // Ensure user is logged in
 if (!isset($_SESSION["email"])) {
     header("Location: login.html");
@@ -22,10 +25,38 @@ if (isset($_SESSION["cart"])) {
     <title>Payment</title>
     <link rel="stylesheet" href="styleee.css">
     <style>
-        .container { text-align: center; margin-top: 40px; }
-        h2 { background: black; color: antiquewhite; padding: 10px; }
-        .btn { background: #b67352; color: #fff; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin: 5px; }
-        .btn-outline { background: transparent; border: 1px solid #b67352; color: #b67352; }
+        .success-box {
+            text-align: center;
+            margin: 40px auto;
+            max-width: 600px;
+            padding: 30px;
+            border: 2px solid #4CAF50;
+            border-radius: 12px;
+            background: #f6fff6;
+            color: #2e7d32;
+            font-size: 18px;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .success-box i {
+            font-size: 48px;
+            color: #4CAF50;
+            margin-bottom: 16px;
+        }
+        .btn {
+            background: #b67352;
+            color: #fff;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 20px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn:hover {
+            background: #9e5f3e;
+        }
     </style>
 </head>
 <body>
@@ -48,10 +79,20 @@ if (isset($_SESSION["cart"])) {
 </header>
 
 <section>
-    <div class="container">
-        <h2>Order Details</h2>
-        <h3>Thank You!</h3>
-        <p>Your order has been placed successfully.</p>
-        <p><a href="shop.php">Click here</a> to continue shopping.</p>
+    <div class="success-box">
+        <i class="bi bi-check-circle-fill"></i>
+        <h2>Order Confirmation</h2>
+        <p><?php echo htmlspecialchars($status); ?></p>
+        <p>Order ID: <?php echo $_SESSION["order_id"]; ?></p>
+        <p>Total Amount: Rs <?php echo $totalAmount; ?></p>
+        <a href="shop.php" class="btn">Continue Shopping</a>
+    </div>
+</section>
 
-        <h4>
+<footer class="footer">
+    <div class="container">
+        <p>&copy; 2024 Royal Butterfly. All Rights Reserved.</p>
+    </div>
+</footer>
+</body>
+</html>

@@ -87,7 +87,7 @@ if (mysqli_query($conn, $orderSql)) {
     $_SESSION["order_id"] = $order_id;
     $_SESSION["gTotal"] = $order_price;
 
-    header("Location: payment.php?order_status=" . urlencode("Your order has been placed successfully"));
+    header("Location: payment.php?order_status=Your order has been placed successfully");
     exit();
 } else {
     echo "<script>alert('Unable to place order. Please try again.'); window.location.href='checkout.php';</script>";

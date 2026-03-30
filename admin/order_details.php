@@ -1,4 +1,12 @@
 <?php
+
+class EmptyDbResult {
+    public function fetch_assoc() {
+        return null;
+    }
+    public $num_rows = 0;
+}
+
 require "../pages/connect.php";
 
 $conn = $conn ?? null;

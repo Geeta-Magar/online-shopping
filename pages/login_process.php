@@ -1,6 +1,6 @@
 <?php
-require "connect.php";
 session_start();
+require "connect.php";
 
 // Only allow POST requests
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
@@ -49,10 +49,11 @@ if ($result && $result->num_rows === 1) {
     $row = $result->fetch_assoc();
 
     if (password_verify($password, $row["password"])) {
-        // Set session values
-        $_SESSION["user_id"] = (int)$row["id"];
-        $_SESSION["name"]    = $row["name"];
-        $_SESSION["email"]   = $row["email"];
+        // ✅ Set session values
+        $_SESSION["user_logged_in"] = true;
+        $_SESSION["user_id"]        = (int)$row["id"];
+        $_SESSION["name"]           = $row["name"];
+        $_SESSION["email"]          = $row["email"];
 
         // Restore cart if exists
         if (isset($_SESSION["user_carts"][$_SESSION["user_id"]])) {
