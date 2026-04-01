@@ -45,6 +45,7 @@ session_start();
     <p class="content">Explore your fashion</p>
 </section>
 
+<!-- Summer Wear Section -->
 <section id="product1" class="section-p1">
     <h2>Summer Wear</h2>
     <p style="font-size: 18px;">Seasonal Collection</p>
@@ -72,5 +73,74 @@ session_start();
         <?php } } else { echo "<p>No summer wear products available.</p>"; } ?>
     </div>
 </section>
+
+<!-- Trendy Dress Section -->
+<section id="product1" class="section-p1">
+    <h2>Trendy Dress</h2>
+    <p style="font-size: 18px;">Seasonal Collection</p>
+    <div class="pro-container">
+
+        <!-- Product cards -->
+        <div class="pro">
+            <a href="product_view.php?product_id=13"><img src="../images/d8.jpg" style="width:70%;"></a>
+            <div class="des"><h5>Crop Laces Top</h5><h4>Rs 1000</h4></div>
+            <form action="manage_cart.php" method="POST">
+                <button type="submit" name="Add_to_Cart"><i class="bi bi-cart2 cart"></i></button>
+                <input type="hidden" name="item_name" value="Crop Laces Top" />
+                <input type="hidden" name="Price" value="1000" />
+                <input type="hidden" name="item_image" value="../images/d8.jpg" />
+            </form>
+        </div>
+
+        <div class="pro">
+            <a href="product_view.php?product_id=14"><img src="../images/hoodie.jpg" style="width:92%;"></a>
+            <div class="des"><h5>Hoodie</h5><h4>Rs 2500</h4></div>
+            <form action="manage_cart.php" method="POST">
+                <button type="submit" name="Add_to_Cart"><i class="bi bi-cart2 cart"></i></button>
+                <input type="hidden" name="item_name" value="Hoodie" />
+                <input type="hidden" name="Price" value="2500" />
+                <input type="hidden" name="item_image" value="../images/hoodie.jpg" />
+            </form>
+        </div>
+
+        <div class="pro">
+            <a href="product_view.php?product_id=15"><img src="../images/a2.jpg" style="width:70%;"></a>
+            <div class="des"><h5>Suspender Skirt</h5><h4>Rs 1500</h4></div>
+            <form action="manage_cart.php" method="POST">
+                <button type="submit" name="Add_to_Cart"><i class="bi bi-cart2 cart"></i></button>
+                <input type="hidden" name="item_name" value="Suspender Skirt" />
+                <input type="hidden" name="Price" value="1500" />
+                <input type="hidden" name="item_image" value="../images/a2.jpg" />
+            </form>
+        </div>
+
+        <div class="pro">
+            <a href="product_view.php?product_id=16"><img src="../images/a3.jpg" style="width:73%;"></a>
+            <div class="des"><h5>Crop Jacket</h5><h4>Rs 2500</h4></div>
+            <form action="manage_cart.php" method="POST">
+                <button type="submit" name="Add_to_Cart"><i class="bi bi-cart2 cart"></i></button>
+                <input type="hidden" name="item_name" value="Crop Jacket" />
+                <input type="hidden" name="Price" value="2500" />
+                <input type="hidden" name="item_image" value="../images/a3.jpg" />
+            </form>
+        </div>
+
+        <div class="pro">
+            <a href="product_view.php?product_id=17"><img src="../images/a4.jpg" style="width:88%;"></a>
+            <div class="des"><h5>T-shirt</h5><h4>Rs 1500</h4></div>
+            <form action="manage_cart.php" method="POST">
+                <button type="submit" name="Add_to_Cart"><i class="bi bi-cart2 cart"></i></button>
+                <input type="hidden" name="item_name" value="T-shirt" />
+                <input type="hidden" name="Price" value="1500" />
+                <input type="hidden" name="item_image" value="../images/a4.jpg" />
+            </form>
+        </div>
+</section>
+    <footer class="footer">
+        <div class="container">
+            <p>Copyright &copy 2024. All Rights Reserved.</p>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
 </body>
-</html>
